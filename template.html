@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Palestra - IA para Programadores • Luis Luz</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --bg: #050608;
+      --bg-elevated: #0b0f14;
+      --text: #f9fafb;
+      --text-muted: #9ca3af;
+      --border-subtle: #111827;
+      --accent: #e5e7eb;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at top left, #111827 0, #020309 55%, #000 100%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+        "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    body {
+      display: flex;
+      align-items: stretch;
+      justify-content: stretch;
+    }
+
+    .app {
+      width: 100%;
+      height: 100%;
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    @media (min-width: 900px) {
+      .app {
+        padding: 24px 32px;
+      }
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+
+    .top-bar-left,
+    .top-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #4b5563, #9ca3af);
+      box-shadow: 0 0 12px rgba(148, 163, 184, 0.4);
+    }
+
+    .divider {
+      width: 1px;
+      height: 16px;
+      background: linear-gradient(to bottom, transparent, #374151, transparent);
+      opacity: 0.7;
+    }
+
+    .deck-title {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+    }
+
+    .frame {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      border-radius: 18px;
+      border: 1px solid var(--border-subtle);
+      background: radial-gradient(circle at top, #020617 0, #020308 58%, #000 100%);
+      box-shadow:
+        0 0 0 1px rgba(15, 23, 42, 0.7),
+        0 18px 60px rgba(0, 0, 0, 0.8);
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (min-width: 900px) {
+      .frame {
+        padding: 32px 40px;
+      }
+    }
+
+    .slides-container {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      position: relative;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transform: translate3d(40px, 0, 0) scale(0.99);
+      transition:
+        opacity 220ms ease-out,
+        transform 220ms ease-out;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 0 4px;
+      pointer-events: none;
+    }
+
+    .slide.active {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+      pointer-events: auto;
+    }
+
+    .slide-inner {
+      max-width: 70rem;
+    }
+
+    .slide-subtitle {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .slide-title {
+      font-size: clamp(2rem, 3vw + 1rem, 2.8rem);
+      font-weight: 600;
+      line-height: 1.14;
+      margin-bottom: 16px;
+      letter-spacing: -0.03em;
+    }
+
+    .slide-body {
+      font-size: clamp(0.98rem, 0.5vw + 0.7rem, 1.1rem);
+      color: var(--text-muted);
+      max-width: 56rem;
+      line-height: 1.6;
+    }
+
+    .slide-body p + p {
+      margin-top: 0.65em;
+    }
+
+    .slide-body ul {
+      list-style: none;
+      margin-top: 0.5em;
+      padding-left: 0;
+    }
+
+    .slide-body li {
+      position: relative;
+      padding-left: 1.2em;
+      margin-top: 0.35em;
+    }
+
+    .slide-body li::before {
+      content: "▹";
+      position: absolute;
+      left: 0;
+      top: 0;
+      color: var(--accent);
+      font-size: 0.85em;
+      transform: translateY(0.25em);
+    }
+
+    .highlight {
+      color: var(--accent);
+    }
+
+    /* Layout split (texto + imagem) */
+
+    .slide.layout-split .slide-inner {
+      max-width: 100%;
+    }
+
+    .slide-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.2fr);
+      gap: 36px;
+      align-items: center;
+    }
+
+    .slide-main {
+      max-width: 52rem;
+    }
+
+    .slide-side {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .media-slot {
+      width: 100%;
+      max-width: 440px;
+      aspect-ratio: 4 / 3;
+      border-radius: 20px;
+      border: 1px dashed #374151;
+      background:
+        radial-gradient(circle at top left, #020617 0, #030712 40%, #020617 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .media-slot span {
+      opacity: 0.8;
+    }
+
+    /* Layout hero */
+
+    .layout-hero {
+      align-items: flex-start;
+    }
+
+    .layout-hero .slide-inner {
+      max-width: 60rem;
+    }
+
+    .layout-hero .slide-title {
+      font-size: clamp(2.4rem, 4vw + 1rem, 3.4rem);
+      margin-bottom: 18px;
+    }
+
+    .layout-hero .slide-body {
+      font-size: clamp(1rem, 0.8vw + 0.7rem, 1.2rem);
+    }
+
+    /* Meta / nav */
+
+    .meta-row {
+      position: absolute;
+      left: 24px;
+      right: 24px;
+      bottom: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .meta-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .slide-index {
+      font-feature-settings: "tnum" 1, "ss01" 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kbd {
+      border-radius: 999px;
+      border: 1px solid #374151;
+      padding: 2px 8px;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-muted);
+    }
+
+    .progress-bar {
+      position: absolute;
+      left: 24px;
+      right: 24px;
+      bottom: 24px;
+      height: 2px;
+      border-radius: 999px;
+      background: linear-gradient(to right, #030712, #020617);
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #9ca3af, #e5e7eb);
+      box-shadow: 0 0 18px rgba(148, 163, 184, 0.9);
+      transition: width 220ms ease-out;
+    }
+
+    @media (max-width: 900px) {
+      .frame {
+        padding: 20px 16px;
+      }
+
+      .slide-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+      }
+
+      .slide-side {
+        justify-content: flex-start;
+      }
+
+      .media-slot {
+        max-width: 100%;
+      }
+
+      .meta-row {
+        position: static;
+        padding-top: 14px;
+        margin-top: 8px;
+        border-top: 1px solid rgba(31, 41, 55, 0.6);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app {
+        padding: 12px;
+      }
+
+      .frame {
+        border-radius: 14px;
+      }
+
+      .top-bar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+      }
+
+      .meta-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <div class="dot"></div>
+        <span>IA para Programadores</span>
+        <div class="divider"></div>
+        <span>Palestra • Luis Luz</span>
+      </div>
+      <div class="top-bar-right">
+        <span class="deck-title">Black • Minimal • Tech</span>
+      </div>
+    </header>
+
+    <main class="frame" aria-live="polite">
+      <section class="slides-container">
+
+        <!-- SLIDE 0 — TÍTULO DA PALESTRA (HERO) -->
+        <article class="slide layout-hero" data-index="0">
+          <div class="slide-inner">
+            <div class="slide-subtitle">Palestra</div>
+            <h1 class="slide-title">
+              IA PARA PROGRAMADORES<br />
+              <span class="highlight">Como Codar 5–10x Mais Rápido na Era dos Desenvolvedores Aumentados</span>
+            </h1>
+            <div class="slide-body">
+              <p>Por <span class="highlight">Luis Luz</span> — programador, ex-CTO e especialista em IA aplicada ao desenvolvimento.</p>
+              <p>
+                Hoje a disputa não é só por quem sabe programar.
+                É por quem sabe <span class="highlight">programar com IA</span> como alavanca.
+              </p>
+            </div>
+          </div>
+        </article>
+
+        <!-- SLIDE 1 — ABERTURA -->
+        <article class="slide" data-index="1">
+          <div class="slide-inner">
+            <div class="slide-subtitle">Abertura</div>
+            <h1 class="slide-title">
+              O jogo mudou
+            </h1>
+            <div class="slide-body">
+              <p>Não estamos competindo com quem programa <em>mais</em>.</p>
+              <p>
+                Estamos competindo com quem programa
+                <span class="highlight">melhor usando IA</span>.
+              </p>
+              <p>
+                <strong>Missão da palestra:</strong><br />
+                Te mostrar como transformar IA em parte real do seu fluxo de desenvolvimento —
+                do planejamento ao deploy, sem romantização, só prática.
+              </p>
+            </div>
+          </div>
+        </article>
+
+        <!-- SLIDE 2 — POR QUE ISSO IMPORTA -->
+        <article class="slide" data-index="2">
+          <div class="slide-inner">
+            <div class="slide-subtitle">Contexto</div>
+            <h1 class="slide-title">
+              Por que isso importa?
+            </h1>
+            <div class="slide-body">
+              <ul>
+                <li>Times menores, entregas maiores</li>
+                <li>Mais projetos, menos tempo</li>
+                <li>Pressão por <span class="highlight">qualidade + velocidade</span></li>
+                <li>Mercado exigindo devs cada vez mais produtivos</li>
+              </ul>
+              <p>
+                Quem dominar IA <span class="highlight">agora</span>, lidera depois.<br />
+                Quem ignorar, vira “mais um” na pilha de currículo.
+              </p>
+            </div>
+          </div>
+        </article>
+
+        <!-- SLIDE 3 — FERRAMENTA → PROCESSO → RESULTADO -->
+        <article class="slide" data-index="3">
+          <div class="slide-inner">
+            <div class="slide-subtitle">Framework</div>
+            <h1 class="slide-title">
+              Ferramenta → Processo → Resultado
+            </h1>
+            <div class="slide-body">
+              <p><strong>Ferramentas</strong></p>
+              <p>Copilot, Cursor, Windsurf, V0, GPT-5.1, Claude 4.5, Gemini 3</p>
+
+              <p style="margin-top: 1em;"><strong>Processo</strong></p>
+              <p>Planejar → Desenvolver → Testar → Documentar → Deploy</p>
+
+              <p style="margin-top: 1em;"><strong>Resultado</strong></p>
+              <p>
+                Entrega mais rápida, código melhor, menos retrabalho<br />
+                e mais tempo pra pensar como <span class="highlight">engenheiro</span>, não como datilógrafo de código.
+              </p>
+            </div>
+          </div>
+        </article>
+
+        <!-- SLIDE 4 — AS 4 GRANDES TAREFAS DO DEV -->
+        <article class="slide" data-index="4">
+          <div class="slide-inner">
+            <div class="slide-subtitle">Visão geral</div>
+            <h1 class="slide-title">
+              As 4 grandes tarefas do dev
+            </h1>
+            <div class="slide-body">
+              <ul>
+                <li>Planejamento</li>
+                <li>Implementação</li>
+                <li>Testes</li>
+                <li>Deploy / Operação</li>
+              </ul>
+              <p>
+                A IA já acelera <span class="highlight">todas</span> elas.<br />
+                A diferença está em <strong>como</strong> você encaixa isso no seu dia a dia.
+              </p>
+            </div>
+          </div>
+        </article>
+
+        <!-- SLIDE 5 — MODELOS: QUEM É QUEM (SPLIT) -->
+        <article class="slide layout-split" data-index="5">
+          <div class="slide-inner slide-grid">
+            <div class="slide-main">
+              <div class="slide-subtitle">Modelos</div>
+              <h1 class="slide-title">
+                Modelos: quem é quem?
+              </h1>
+              <div class="slide-body">
+                <p><strong>GPT-5.1 (OpenAI)</strong></p>
+                <ul>
+                  <li>Foco: raciocínio profundo, arquitetura, refatorações grandes</li>
+                  <li>Força: modo “Thinking”, muito bom pra pensar sistema</li>
+                  <li>Ideal: planejamento, design de solução, decisões difíceis</li>
+                </ul>
+
+                <p style="margin-top: 0.8em;"><strong>Claude 4.5 (Anthropic)</strong></p>
+                <ul>
+                  <li>Foco: entender projetos enormes, muitos arquivos</li>
+                  <li>Força: contexto gigante + precisão em código longo</li>
+                  <li>Ideal: review, PRs, análise de repositório, refactor massivo</li>
+                </ul>
+
+                <p style="margin-top: 0.8em;"><strong>Gemini 3 (Google)</strong></p>
+                <ul>
+                  <li>Foco: multimodal + execução + UI</li>
+                  <li>Força: gerar, executar, depurar, lidar com vários formatos</li>
+                  <li>Ideal: protótipos rápidos, interfaces e automações na stack Google</li>
+                </ul>
+              </div>
+            </div>
+            <div class="slide-side">
+              <div class="media-slot">
+                <span>INSERIR DIAGRAMA / LOGOS DOS MODELOS</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- SLIDE 6 — FERRAMENTAS DE DESENVOLVIMENTO (SPLIT) -->
+        <article class="slide layout-split" data-index="6">
+          <div class="slide-inner slide-grid">
+            <div class="slide-main">
+              <div class="slide-subtitle">Ferramentas</div>
+              <h1 class="slide-title">
+                Ferramentas de desenvolvimento
+              </h1>
+              <div class="slide-body">
+                <p><strong>GitHub Copilot</strong></p>
+                <ul>
+                  <li>✅ Prático, integrado ao editor, responde rápido</li>
+                  <li>❌ Menos profundo em arquitetura/decisão</li>
+                  <li>💰 ~10–19 USD/mês</li>
+                  <li>🧩 Ideal: autocompletar, pequenos trechos, testes, PR</li>
+                </ul>
+
+                <p style="margin-top: 0.6em;"><strong>Cursor</strong></p>
+                <ul>
+                  <li>✅ Editor AI-first, multi-modelo, entende o projeto todo</li>
+                  <li>❌ Exige adaptação de fluxo (não é “só VS Code”)</li>
+                  <li>💰 ~20 USD/mês</li>
+                  <li>🧩 Ideal: refatoração, múltiplos arquivos, contexto grande, .cursorrules</li>
+                </ul>
+
+                <p style="margin-top: 0.6em;"><strong>Windsurf</strong></p>
+                <ul>
+                  <li>✅ Agente que executa e corrige código “fazendo junto”</li>
+                  <li>❌ Ferramenta ainda amadurecendo, muda rápido</li>
+                  <li>💰 ~15 USD/mês</li>
+                  <li>🧩 Ideal: dev acelerado, debugging, iteração rápida</li>
+                </ul>
+
+                <p style="margin-top: 0.6em;"><strong>V0</strong></p>
+                <ul>
+                  <li>✅ UI gerada por IA (React, Tailwind, shadcn) em minutos</li>
+                  <li>❌ Não resolve backend / domínio</li>
+                  <li>💰 Freemium baseado em créditos</li>
+                  <li>🧩 Ideal: front, protótipos, telas de produto</li>
+                </ul>
+              </div>
+            </div>
+            <div class="slide-side">
+              <div class="media-slot">
+                <span>INSERIR PRINT DO EDITOR / FERRAMENTAS</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- SLIDE 7 — PRÓS E CONTRAS -->
+        <article class="slide" data-index="7">
+          <div class="slide-inner">
+            <div class="slide-subtitle">Visão honesta</div>
+            <h1 class="slide-title">
+              Prós e contras (sem romance)
+            </h1>
+            <div class="slide-body">
+              <p><strong>PRÓS</strong></p>
+              <ul>
+                <li>✔ Velocidade absurda</li>
+                <li>✔ Menos trabalho repetitivo e boilerplate</li>
+                <li>✔ Documentação e testes muito mais acessíveis</li>
+                <li>✔ Curva de aprendizado acelerada (junior com saída de mid/senior)</li>
+              </ul>
+
+              <p style="margin-top: 0.8em;"><strong>CONTRAS</strong></p>
+              <ul>
+                <li>⚠ Pode errar com confiança (alucinação bonita)</li>
+                <li>⚠ Pode gerar dívida técnica se você aceitar tudo no automático</li>
+                <li>⚠ Risco de dependência: dev que não pensa, só copia</li>
+                <li>⚠ Questões de privacidade e compliance do código</li>
+              </ul>
+
+              <p style="margin-top: 0.8em;">
+                <strong>Moral:</strong> IA acelera quem pensa.  
+                Engaveta quem só copia.
+              </p>
+            </div>
+          </div>
+        </article>
+
+        <!-- SLIDE 8 — CUSTOS VS BENEFÍCIO -->
+        <article class="slide" data-index="8">
+          <div class="slide-inner">
+            <div class="slide-subtitle">Economia real</div>
+            <h1 class="slide-title">
+              Custos vs benefício
+            </h1>
+            <div class="slide-body">
+              <p>
+                Ferramentas custam, em média,
+                <span class="highlight">10–20 USD/mês</span> por dev.
+              </p>
+              <p>
+                Um dev desperdiçando <strong>2 horas por dia</strong> em boilerplate e tarefas manuais
+                custa muito mais caro pra empresa.
+              </p>
+              <p>
+                IA não é gasto.  
+                É <span class="highlight">multiplicador de produtividade</span> — quando usada com processo.
+              </p>
+            </div>
+          </div>
+        </article>
+
+        <!-- SLIDE 9 — REGRA DE OURO (HERO) -->
+        <article class="slide layout-hero" data-index="9">
+          <div class="slide-inner">
+            <div class="slide-subtitle">Mindset</div>
+            <h1 class="slide-title">
+              A regra de ouro
+            </h1>
+            <div class="slide-body">
+              <p>
+                A IA não substitui desenvolvedor.
+              </p>
+              <p>
+                A IA substitui o desenvolvedor que
+                <span class="highlight">não sabe usar IA</span>.
+              </p>
+              <p>
+                Você não precisa ser “guru de IA”.  
+                Precisa ser o dev que entrega mais, com menos atrito,
+                usando IA como alavanca.
+              </p>
+            </div>
+          </div>
+        </article>
+
+        <!-- SLIDE 10 — BOAS PRÁTICAS -->
+        <article class="slide" data-index="10">
+          <div class="slide-inner">
+            <div class="slide-subtitle">Prática</div>
+            <h1 class="slide-title">
+              Boas práticas para usar IA no código
+            </h1>
+            <div class="slide-body">
+              <ul>
+                <li>✅ Crie uma pasta <span class="highlight">/docs</span> no projeto</li>
+                <li>✅ Defina regras de arquitetura e padrões claros</li>
+                <li>✅ Use <span class="highlight">.cursorrules</span> (ou equivalente) pra orientar a IA</li>
+                <li>✅ Especifique libs, padrões, estilos e o que <strong>não</strong> deve ser feito</li>
+                <li>✅ IA com contexto + regra do jogo = IA muito mais precisa</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- SLIDE 11 — O ARQUIVO SECRETO .CURSORRULES -->
+        <article class="slide" data-index="11">
+          <div class="slide-inner">
+            <div class="slide-subtitle">Governança</div>
+            <h1 class="slide-title">
+              O arquivo secreto: <code>.cursorrules</code>
+            </h1>
+            <div class="slide-body">
+              <p>É o <span class="highlight">“system prompt” do repositório</span>.</p>
+              <p>Aqui você define:</p>
+              <ul>
+                <li>Stack</li>
+                <li>Padrões</li>
+                <li>Bibliotecas aprovadas</li>
+                <li>Estilo de código</li>
+                <li>Restrições e anti-patterns</li>
+              </ul>
+              <p style="margin-top: 0.8em;">
+                Resultado: uma IA que <span class="highlight">respeita seu projeto</span>,
+                em vez de gerar código genérico de tutorial.
+              </p>
+            </div>
+          </div>
+        </article>
+
+        <!-- SLIDE 12 — PROCESSO VENCEDOR -->
+        <article class="slide" data-index="12">
+          <div class="slide-inner">
+            <div class="slide-subtitle">Fluxo real</div>
+            <h1 class="slide-title">
+              O processo vencedor (exemplo real)
+            </h1>
+            <div class="slide-body">
+              <p><strong>1️⃣</strong> Planejo com <span class="highlight">GPT-5.1</span> (escopo, arquitetura, riscos)</p>
+              <p><strong>2️⃣</strong> Codifico no <span class="highlight">Cursor / Windsurf</span>, guiando pelo contexto do repo</p>
+              <p><strong>3️⃣</strong> Gero e ajusto <span class="highlight">testes automatizados com IA</span></p>
+              <p><strong>4️⃣</strong> Deixo <span class="highlight">documentação automática</span> mínima sempre atualizada</p>
+              <p><strong>5️⃣</strong> Faço <span class="highlight">review com Claude 4.5</span> em blocos grandes de código</p>
+              <p><strong>6️⃣</strong> Deploy com mais confiança e menos surpresa em produção</p>
+              <p style="margin-top: 0.8em;">
+                Esse é o fluxo de dev em <span class="highlight">2025</span>.  
+                Quem dominar isso, joga outro jogo.
+              </p>
+            </div>
+          </div>
+        </article>
+
+        <!-- SLIDE 13 — DEV AUMENTADO -->
+        <article class="slide" data-index="13">
+          <div class="slide-inner">
+            <div class="slide-subtitle">Resultado</div>
+            <h1 class="slide-title">
+              O que um dev “aumentado” consegue
+            </h1>
+            <div class="slide-body">
+              <ul>
+                <li>Fechar sprint mais rápido com a mesma equipe</li>
+                <li>Menos bug bobo chegando em produção</li>
+                <li>Menos burnout com tarefa repetitiva e chata</li>
+                <li>Mais entrega, mais visibilidade, mais espaço na tomada de decisão</li>
+              </ul>
+              <p style="margin-top: 0.8em;">
+                Dev aumentado vira <span class="highlight">alavanca</span>, não custo.
+              </p>
+            </div>
+          </div>
+        </article>
+
+        <!-- SLIDE 14 — SUA NOVA IDENTIDADE -->
+        <article class="slide" data-index="14">
+          <div class="slide-inner">
+            <div class="slide-subtitle">Carreira</div>
+            <h1 class="slide-title">
+              Sua nova identidade como dev
+            </h1>
+            <div class="slide-body">
+              <p>
+                Você deixa de ser “executor de código”
+                e passa a ser <span class="highlight">estrategista + operador de IA</span>.
+              </p>
+              <p>
+                Não é só saber programar.  
+                É saber <strong>orquestrar modelos, ferramentas e processos</strong> para gerar resultado.
+              </p>
+              <p>
+                Esse é o próximo nível da carreira dev.
+              </p>
+            </div>
+          </div>
+        </article>
+
+        <!-- SLIDE 15 — ENCERRAMENTO (SPLIT COM CTA) -->
+        <article class="slide layout-split" data-index="15">
+          <div class="slide-inner slide-grid">
+            <div class="slide-main">
+              <div class="slide-subtitle">Encerramento</div>
+              <h1 class="slide-title">
+                A IA não tira seu lugar. Ela abre um novo lugar.
+              </h1>
+              <div class="slide-body">
+                <p>
+                  A IA não tira seu lugar.  
+                  Ela <span class="highlight">te leva pra outro patamar</span> — se você decidir subir.
+                </p>
+                <p>
+                  Obrigado!  
+                  <strong>Luis Luz</strong>
+                </p>
+                <p style="margin-top: 0.8em;">
+                  (Aqui você pode puxar CTA: comunidade, conteúdo, consultoria, etc.)
+                </p>
+              </div>
+            </div>
+            <div class="slide-side">
+              <div class="media-slot">
+                <span>INSERIR LOGO / QR CODE / LINK / CTA</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+      </section>
+
+      <footer class="meta-row">
+        <div class="meta-left">
+          <span class="slide-index" id="slideIndex">01 / 16</span>
+          <span class="divider"></span>
+          <span>Use <strong>&larr;</strong> / <strong>&rarr;</strong> ou <strong>Espaço</strong> para navegar</span>
+        </div>
+        <div class="meta-right">
+          <span class="kbd">Full-screen • Black • Tech</span>
+        </div>
+      </footer>
+
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const total = slides.length;
+      const indexEl = document.getElementById("slideIndex");
+      const progressFill = document.getElementById("progressFill");
+
+      let current = 0;
+
+      function showSlide(idx) {
+        if (idx < 0 || idx >= total) return;
+        slides.forEach((slide, i) => {
+          slide.classList.toggle("active", i === idx);
+        });
+        current = idx;
+        const displayNumber = String(idx + 1).padStart(2, "0");
+        const displayTotal = String(total).padStart(2, "0");
+        if (indexEl) {
+          indexEl.textContent = displayNumber + " / " + displayTotal;
+        }
+        if (progressFill) {
+          const pct = ((idx + 1) / total) * 100;
+          progressFill.style.width = pct + "%";
+        }
+      }
+
+      function nextSlide() {
+        if (current < total - 1) {
+          showSlide(current + 1);
+        }
+      }
+
+      function prevSlide() {
+        if (current > 0) {
+          showSlide(current - 1);
+        }
+      }
+
+      document.addEventListener("keydown", (e) => {
+        const tag = e.target.tagName.toLowerCase();
+        if (tag === "input" || tag === "textarea") return;
+
+        if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
+          e.preventDefault();
+          nextSlide();
+        } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+          e.preventDefault();
+          prevSlide();
+        } else if (e.key === "Home") {
+          e.preventDefault();
+          showSlide(0);
+        } else if (e.key === "End") {
+          e.preventDefault();
+          showSlide(total - 1);
+        }
+      });
+
+      document.querySelector(".frame").addEventListener("click", (e) => {
+        if (e.target.closest("a, button")) return;
+        nextSlide();
+      });
+
+      showSlide(0);
+    })();
+  </script>
+</body>
+</html>
