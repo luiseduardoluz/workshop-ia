@@ -38,8 +38,33 @@ Os paths dentro de `index.html` já apontam para esses arquivos usando caminhos 
 
 ## Publicando no GitHub Pages
 
+### Opção 1: Deploy Automático com CI/CD (Recomendado)
+
+O projeto já está configurado com GitHub Actions para deploy automático:
+
 1. **Crie o repositório no GitHub**
    - Nome sugerido: `codar-com-ia` (ou o nome que preferir).
+   - Faça push de todos os arquivos deste diretório para o repositório.
+
+2. **Ative o GitHub Pages**
+   - Vá em **Settings → Pages** no repositório.
+   - Em **Source**, selecione:
+     - **Source**: `GitHub Actions`
+   - Salve.
+
+3. **Deploy automático**
+   - A cada push na branch `main` ou `master`, o GitHub Actions fará o deploy automaticamente.
+   - Você pode acompanhar o progresso em **Actions** no repositório.
+
+4. **Acesse a página**
+   - A URL ficará no formato: `https://SEU_USUARIO.github.io/NOME_DO_REPOSITORIO/`
+   - O GitHub Pages servirá automaticamente o `index.html` da raiz, carregando as imagens e vídeos da pasta `docs/`.
+
+### Opção 2: Deploy Manual
+
+Se preferir fazer deploy manual:
+
+1. **Crie o repositório no GitHub**
    - Faça push de todos os arquivos deste diretório para o repositório.
 
 2. **Ative o GitHub Pages**
@@ -48,10 +73,6 @@ Os paths dentro de `index.html` já apontam para esses arquivos usando caminhos 
      - **Branch**: `main` (ou `master`, conforme seu repositório)
      - **Folder**: `/ (root)`
    - Salve.
-
-3. **Acesse a página**
-   - A URL ficará no formato: `https://SEU_USUARIO.github.io/NOME_DO_REPOSITORIO/`
-   - O GitHub Pages servirá automaticamente o `index.html` da raiz, carregando as imagens e vídeos da pasta `docs/`.
 
 Não é necessário nenhum build ou backend – é um site totalmente estático, pronto para GitHub Pages.
 
